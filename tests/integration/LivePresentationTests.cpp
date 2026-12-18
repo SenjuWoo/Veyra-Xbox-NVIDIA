@@ -447,7 +447,7 @@ int wmain(int argc,wchar_t**argv){
     const bool captureDriverExit=argc==4&&wcscmp(argv[3],L"--capture-driver-exit")==0;
     const bool captureDriverWait=captureDriverExit||(argc==4&&wcscmp(argv[3],L"--capture-driver-wait")==0);
     const bool captureNoVideo=captureRelease||captureDriverWait||(argc==4&&wcscmp(argv[3],L"--capture-no-video")==0);
-    if(!settingsRebuild&&!captureNoVideo&&argc!=3&&!(argc==4&&(wcscmp(argv[3],L"--backend-recovery")==0||wcscmp(argv[3],L"--nr-first")==0||wcscmp(argv[3],L"--seek-stress")==0||wcscmp(argv[3],L"--half-rate")==0||wcscmp(argv[3],L"--overload")==0||wcscmp(argv[3],L"--file-overload")==0||wcscmp(argv[3],L"--source-gap")==0||wcscmp(argv[3],L"--file-endpoint")==0||wcscmp(argv[3],L"--file-continuity")==0||wcscmp(argv[3],L"--file-fg-recovery")==0||wcscmp(argv[3],L"--reset-rollback")==0||std::wstring(argv[3]).rfind(L"--dedup-",0)==0)))return 2;SetProcessDPIAware();CoInitializeEx(nullptr,COINIT_MULTITHREADED);
+    if(!settingsRebuild&&!captureNoVideo&&argc!=3&&!(argc==4&&(wcscmp(argv[3],L"--backend-recovery")==0||wcscmp(argv[3],L"--nr-first")==0||wcscmp(argv[3],L"--seek-stress")==0||wcscmp(argv[3],L"--half-rate")==0||wcscmp(argv[3],L"--overload")==0||wcscmp(argv[3],L"--file-overload")==0||wcscmp(argv[3],L"--source-gap")==0||wcscmp(argv[3],L"--black-standby")==0||wcscmp(argv[3],L"--file-endpoint")==0||wcscmp(argv[3],L"--file-continuity")==0||wcscmp(argv[3],L"--file-fg-recovery")==0||wcscmp(argv[3],L"--reset-rollback")==0||std::wstring(argv[3]).rfind(L"--dedup-",0)==0)))return 2;SetProcessDPIAware();CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     std::filesystem::create_directories(argv[2]);Logger::instance().startAsync();Logger::instance().openFile((std::filesystem::path(argv[2])/"engine.log").wstring());Logger::instance().setConsoleEnabled(false);
     HWND window=CreateWindowExW(0,L"STATIC",L"Live scheduler replay",WS_POPUP,0,0,960,540,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     if(!window)return 3;engine::EngineController engine;engine::PlayerOptions options;options.nr=false;options.fg=false;options.captureReplayForTest=true;
@@ -511,6 +511,11 @@ int wmain(int argc,wchar_t**argv){
             dedupMode==L"fps30"?engine::ContentRate::Fps30:engine::ContentRate::Transport;
         engine.setVolume(0,true);ShowWindow(window,SW_SHOWNOACTIVATE);
     }
+    // --black-standby: a live source showing solid black (the console asleep) must enter
+    // black-screen standby after the delay and resume by itself when the picture returns.
+    // The clip is black first, then a test pattern.
+    const bool blackStandby=argc==4&&wcscmp(argv[3],L"--black-standby")==0;
+    if(blackStandby){engine::BlackScreenStandbyConfig c;c.enabled=true;c.delaySeconds=3;c.muteAudio=true;engine.setBlackScreenStandby(c);engine.setVolume(0,true);}
     if(fileOverload){options.captureReplayForTest=false;options.nr=options.sr=options.fg=true;options.realtime=false;options.fgMultiplier=4;options.settings.videoSrQuality=4;}
     int failures=0;auto check=[&](bool pass,const char* s){std::cout<<(pass?"PASS ":"FAIL ")<<s<<std::endl;if(!pass)++failures;};
     auto until=[&](auto predicate,int seconds=8){auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(seconds);while(std::chrono::steady_clock::now()<deadline){MSG msg;while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}auto s=engine.snapshot();if(s.failed){std::wcerr<<s.status<<'\n';return false;}if(predicate(s))return true;std::this_thread::sleep_for(5ms);}return false;};
@@ -518,6 +523,24 @@ int wmain(int argc,wchar_t**argv){
     if(captureRelease)SetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_RELEASE",L"1");
     if(captureDriverWait)SetEnvironmentVariableW(L"VEYRA_TEST_REPLAY_CAPTURE_DRIVER_WAIT",L"1");
     engine.open(window,argv[1],options);
+    if(blackStandby){
+        const auto logPath=std::filesystem::path(argv[2])/"engine.log";
+        const auto logged=[&](const char* needle){
+            Logger::instance().flush();
+            std::ifstream log(logPath);std::string line;
+            while(std::getline(log,line))if(line.find(needle)!=std::string::npos)return true;
+            return false;
+        };
+        const auto opened=std::chrono::steady_clock::now();
+        check(until([&](const auto&){return logged("entered standby after 3s black screen");},12),"a black live source enters standby after the configured delay");
+        const double enteredAfter=std::chrono::duration<double>(std::chrono::steady_clock::now()-opened).count();
+        check(enteredAfter>=3.0,"standby waits for the configured delay");
+        check(until([&](const auto&){return logged("resumed processing reason=signal-returned");},20),"standby ends by itself when the picture returns");
+        check(until([](const auto& s){return s.running&&!s.failed;},3),"playback keeps running after the resume");
+        std::cout<<"black standby entered after "<<enteredAfter<<" s"<<std::endl;
+        engine.stop();until([&](const auto& s){return engine.idle()&&!s.running;},5);
+        DestroyWindow(window);CoUninitialize();return failures?1:0;
+    }
     if(captureDriverWait){
         check(until([](const auto& s){return s.frames>=120&&s.captureRecovering&&s.captureReconnectAttempts==1;},25),
               "the capture reconnect attempt starts after the replay stops delivering frames");

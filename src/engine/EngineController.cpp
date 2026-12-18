@@ -710,9 +710,12 @@ void EngineController::setCaptureAudioMonitoring(bool enabled){
 }
 void EngineController::setBlackScreenStandby(BlackScreenStandbyConfig config){
     const auto c=config.sanitized();
-    const bool changed=blackStandbyEnabled_.exchange(c.enabled,std::memory_order_relaxed)!=c.enabled
-        ||blackStandbyDelaySec_.exchange(c.delaySeconds,std::memory_order_relaxed)!=c.delaySeconds
-        ||blackStandbyMuteAudio_.exchange(c.muteAudio,std::memory_order_relaxed)!=c.muteAudio;
+    // Store every field: a short-circuit || would skip the delay and mute whenever
+    // the enabled flag changes (the saved config is applied that way at startup).
+    const bool enabledChanged=blackStandbyEnabled_.exchange(c.enabled,std::memory_order_relaxed)!=c.enabled;
+    const bool delayChanged=blackStandbyDelaySec_.exchange(c.delaySeconds,std::memory_order_relaxed)!=c.delaySeconds;
+    const bool muteChanged=blackStandbyMuteAudio_.exchange(c.muteAudio,std::memory_order_relaxed)!=c.muteAudio;
+    const bool changed=enabledChanged||delayChanged||muteChanged;
     if(changed)log::info("black-standby",std::format("config enabled={} delaySec={} muteAudio={}",c.enabled,c.delaySeconds,c.muteAudio));
 }
 void EngineController::wakeFromBlackScreenStandby(){
