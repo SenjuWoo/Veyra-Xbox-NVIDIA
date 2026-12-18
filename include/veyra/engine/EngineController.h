@@ -1,4 +1,5 @@
 #pragma once
+#include "veyra/source/CaptureDecodeTiming.h"
 #include "veyra/pipeline/FramePacket.h"
 #include "veyra/engine/PresentTearingDetector.h"
 #include <windows.h>
@@ -225,6 +226,7 @@ struct PlayerSnapshot {
     bool blackScreenAudioMuted=false;
     bool captureRecovering=false;unsigned captureReconnectAttempts=0;
     uint64_t captureDriverWaitMs=0;
+    source::CaptureDecodeTiming captureMjpegTiming;
     double captureFps=0,captureReadAgeMs=0,captureAgeMs=0,captureAgeP95Ms=0;
     double schedulingWaitP95Ms=0,processCpuP95Ms=0,presentCpuP95Ms=0;
     // Realtime file preview: dropped enhancement opportunities this metrics
