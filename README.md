@@ -18,7 +18,7 @@
 
 </div>
 
-Installs beside the official Veyra package. Current release: **2.4.1**, on official Veyra 2.2.5.
+Installs beside the official Veyra package. Current release: **2.5.0**, on official Veyra 2.2.5.
 
 > [!TIP]
 > **Best paired with [GTA6-Save-Forge](https://github.com/SenjuWoo/GTA6-Save-Forge)**: outfits for GTA VI story saves, installed into your Xbox cloud saves in one go.
@@ -33,10 +33,11 @@ Installs beside the official Veyra package. Current release: **2.4.1**, on offic
 - **Real time on the GPU.** Swap, relighting, hair and hand occlusion all run on the GPU and never hold up a frame.
 - **Smooth 1440p streams.** NVIDIA frame generation turns a 30 or 60 fps stream into 60-240 fps, with denoise, DLSS and RTX Video HDR.
 - **Long sessions.** 1440p Remote Play past four hours with automatic reconnect.
+- **Sleeps with the console.** Optional black-screen standby pauses enhancement and frame generation and lets the monitor and PC sleep when the Xbox goes to rest, and picks up again when the picture returns.
 
 ## Start in 3 steps
 
-1. Download `Veyra-2.4.1-Xbox-NVIDIA-Patch.zip` from [Releases](https://github.com/SenjuWoo/Veyra-Xbox-NVIDIA/releases/latest) and extract it.
+1. Download `Veyra-2.5.0-Xbox-NVIDIA-Patch.zip` from [Releases](https://github.com/SenjuWoo/Veyra-Xbox-NVIDIA/releases/latest) and extract it.
 2. Double-click `Install.cmd`. Setup downloads and verifies the official Veyra NVIDIA package and creates a separate installation.
 3. On the Xbox, enable Remote Play and set the display to 1440p or 4K. In Veyra open **Xbox**, pick **1440p**, connect. **Ctrl+Alt+Shift+S** shows the decoded resolution and bitrate.
 

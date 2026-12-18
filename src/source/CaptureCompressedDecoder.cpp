@@ -439,7 +439,7 @@ bool CaptureCompressedDecoder::decode(const uint8_t* data, size_t bytes, int64_t
         return false;
     }
     if (p.codec == CaptureCodec::Mjpeg && !p.stream &&
-        (softwareTarget->width != p.width || softwareTarget->height != p.height)) {
+        (softwareTarget->width != int(p.width) || softwareTarget->height != int(p.height))) {
         p.error = "MJPEG target size differs from capture size";
         ++p.failures;
         return false;

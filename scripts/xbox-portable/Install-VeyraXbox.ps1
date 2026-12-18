@@ -61,7 +61,7 @@ function Get-VerifiedAsset([string]$Path, [string]$Url, [string]$Filename, [stri
 
 # Only the player, QML/JS files of the player's own module, its Beauty shaders, the
 # built-in face-swap target profiles, licence notes and example presets may be written.
-$allowed = '^(app/(veyra_qml_ui\.exe|qml/Veyra/[A-Za-z0-9_-]+\.(qml|js)|shaders/Beauty[A-Za-z0-9_]*\.dxil|face-swap/targets/[A-Za-z0-9_-]+\.vprof|licenses/[A-Za-z0-9_-]+\.md)|presets/[A-Za-z0-9 ._-]+\.vpreset)$'
+$allowed = '^(app/(veyra_qml_ui\.exe|qml/Veyra/[A-Za-z0-9_-]+\.(qml|js)|shaders/(Beauty[A-Za-z0-9_]*|BlackScreenProbe)\.dxil|face-swap/targets/[A-Za-z0-9_-]+\.vprof|licenses/[A-Za-z0-9_-]+\.md)|presets/[A-Za-z0-9 ._-]+\.vpreset)$'
 if (!$manifest.files -or !(@($manifest.files.path) -contains 'app/veyra_qml_ui.exe')) { throw 'The payload has no player.' }
 foreach ($entry in $manifest.files) {
     if ($entry.path -notmatch $allowed) { throw "Unexpected payload path: $($entry.path)" }

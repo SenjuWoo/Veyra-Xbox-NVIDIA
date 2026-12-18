@@ -62,6 +62,8 @@ Copy-Item -LiteralPath (Join-Path $root 'licenses/face-swap-models.md') -Destina
 # the donor's copies mismatch it, and BeautySwap.dxil does not exist upstream at all.
 Copy-Item -Path (Join-Path $build 'shaders/Beauty*.dxil') -Destination (Join-Path $versionRoot 'shaders')
 if (!(Test-Path -LiteralPath (Join-Path $versionRoot 'shaders/BeautySwap.dxil'))) { throw 'BeautySwap.dxil missing from build shaders.' }
+# Black-screen standby (upstream PR #688) probes hardware frames with a shader the official 2.2.5 package lacks.
+Copy-Item -LiteralPath (Join-Path $build 'shaders/BlackScreenProbe.dxil') -Destination (Join-Path $versionRoot 'shaders') -ErrorAction Stop
 $items = @(Get-ChildItem -LiteralPath $payload -Recurse -File | Sort-Object FullName | ForEach-Object {
     @{ path = $_.FullName.Substring($payload.Length + 1).Replace('\', '/'); sha256 = (Get-FileHash -LiteralPath $_.FullName).Hash }
 })
